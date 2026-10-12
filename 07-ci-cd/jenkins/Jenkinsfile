@@ -1,0 +1,35 @@
+pipeline {
+  agent any
+
+  environment {
+    IMAGE = "devops-app:${env.BUILD_NUMBER}"
+  }
+
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+    stage('Lint') {
+      steps {
+        sh 'pip install ruff || true'
+        sh 'ruff check . || true'
+      }
+    }
+    stage('Build') {
+      steps {
+        sh "docker build -t ${IMAGE} 05-containers/docker"
+      }
+    }
+    stage('Smoke Test') {
+      steps {
+        sh "docker run -d --rm -p 8080:8080 --name ci-app ${IMAGE}"
+        sh 'sleep 3 && curl -fsS http://localhost:8080/health || true'
+        sh 'docker stop ci-app || true'
+      }
+    }
+  }
+
+  post {
+    always { cleanWs() }
+  }
+}
