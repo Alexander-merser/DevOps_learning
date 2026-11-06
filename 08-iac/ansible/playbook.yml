@@ -1,0 +1,28 @@
+---
+- name: Base setup for web servers
+  hosts: web
+  become: false
+  gather_facts: true
+
+  vars:
+    packages:
+      - curl
+      - git
+
+  tasks:
+    - name: Show target OS
+      ansible.builtin.debug:
+        msg: "{{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+    - name: Ensure packages are installed (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: "{{ packages }}"
+        state: present
+        update_cache: true
+      when: ansible_os_family == "Debian"
+
+    - name: Create app directory
+      ansible.builtin.file:
+        path: /tmp/devops-app
+        state: directory
+        mode: "0755"
